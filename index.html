@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f9f5ef" />
+  <title>Khi em cần</title>
+
+  <!-- Inline SVG favicon trái tim ấm áp -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23fbf3eb'/%3E%3Cpath d='M32 49s-15-9.5-19.2-18.6C9.6 23.6 14 16 21.4 16c4.2 0 7.9 2.3 10.6 5.8C34.7 18.3 38.4 16 42.6 16 50 16 54.4 23.6 51.2 30.4 47 39.5 32 49 32 49Z' fill='%23d97d72'/%3E%3C/svg%3E"
+  />
+
+  <!-- Google Fonts: Be Vietnam Pro & Lora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Firebase App & Firestore Compat SDK qua CDN -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
+
+  <!-- EmailJS Browser SDK v4 qua CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg-cream: #f9f5ef;
+      --surface-card: #fffdf9;
+      --ink-main: #443732;
+      --ink-soft: #6f5f57;
+      --ink-muted: #93847b;
+      --border-warm: #eae0d4;
+      --btn-pastel: #f1d3cb;
+      --btn-pastel-hover: #eac4ba;
+      --btn-pastel-border: #e1b8ad;
+      --btn-pastel-ink: #5a3a32;
+      --btn-sent-bg: #dce9dd;
+      --btn-sent-border: #bfd4c1;
+      --btn-sent-ink: #38553e;
+      --rose-accent: #d4897c;
+      --rose-accent-deep: #c07467;
+      --sage-ok: #4a6b52;
+      --error-ink: #a84e46;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background-color: var(--bg-cream);
+      color: var(--ink-main);
+      font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Nền pastel đơn sắc dịu mắt */
+    .warm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: var(--bg-cream);
+    }
+
+    /* Vùng chạm 5 lần bí mật ở góc trên trái để mở quản trị */
+    .secret-admin-corner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: max(80px, calc(60px + env(safe-area-inset-left)));
+      height: max(80px, calc(60px + env(safe-area-inset-top)));
+      z-index: 40;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      cursor: default;
+      outline: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .stage-wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(24px, env(safe-area-inset-top))
+        max(18px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        max(18px, env(safe-area-inset-left));
+    }
+
+    .signal-card {
+      width: min(100%, 400px);
+      background: var(--surface-card);
+      border: 1px solid var(--border-warm);
+      border-radius: 24px;
+      padding: clamp(28px, 6vw, 38px) clamp(22px, 5vw, 32px);
+      box-shadow: 0 12px 32px rgba(96, 76, 64, 0.07);
+      text-align: center;
+    }
+
+    .lead-message {
+      margin: 0 auto 24px;
+      max-width: 28ch;
+      font-size: clamp(1rem, 3.6vw, 1.12rem);
+      font-weight: 400;
+      line-height: 1.6;
+      color: var(--ink-main);
+      cursor: default;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Nút bấm chính pastel bo góc dịu mắt */
+    .call-btn-shell {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0 18px;
+    }
+
+    .call-btn-ring {
+      position: absolute;
+      inset: -7px;
+      border-radius: 22px;
+      border: 1.5px solid #ead0c9;
+      pointer-events: none;
+      animation: softPulse 2.8s ease-out infinite;
+    }
+
+    .call-btn {
+      position: relative;
+      appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      min-width: min(70vw, 210px);
+      min-height: 56px;
+      padding: 14px 28px;
+      border-radius: 18px;
+      border: 1px solid var(--btn-pastel-border);
+      background-color: var(--btn-pastel);
+      color: var(--btn-pastel-ink);
+      font-family: inherit;
+      font-size: 1.04rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 6px 18px rgba(176, 128, 116, 0.14);
+      transition:
+        transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.2s ease,
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        opacity 0.2s ease;
+    }
+
+    .call-btn:hover:not(:disabled) {
+      background-color: var(--btn-pastel-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(176, 128, 116, 0.18);
+    }
+
+    .call-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .call-btn:disabled {
+      cursor: default;
+    }
+
+    .call-btn.is-sending {
+      opacity: 0.84;
+      cursor: wait;
+    }
+
+    .call-btn.is-sent {
+      background-color: var(--btn-sent-bg);
+      border-color: var(--btn-sent-border);
+      color: var(--btn-sent-ink);
+      box-shadow: 0 6px 16px rgba(93, 128, 101, 0.12);
+    }
+
+    .call-btn.is-sent + .call-btn-ring,
+    .call-btn:disabled + .call-btn-ring {
+      animation: none;
+      opacity: 0;
+    }
+
+    .call-btn svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .status-note {
+      margin: 0;
+      min-height: 2.8em;
+      font-size: 0.89rem;
+      font-weight: 400;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      transition: color 0.2s ease;
+    }
+
+    .status-note.is-sending {
+      color: var(--ink-soft);
+    }
+
+    .status-note.is-ok {
+      color: var(--sage-ok);
+      font-weight: 500;
+    }
+
+    .status-note.is-error {
+      color: var(--error-ink);
+    }
+
+    /* Giao diện Quản trị ẩn (Modal) */
+    .admin-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(46, 34, 28, 0.42);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .admin-backdrop[hidden] {
+      display: none;
+    }
+
+    .admin-dialog {
+      width: 100%;
+      max-width: 540px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      background: #fffcf8;
+      border: 1px solid var(--border-warm);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(42, 26, 18, 0.26);
+      padding: 22px 20px;
+      text-align: left;
+      color: var(--ink-main);
+    }
+
+    .admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(196, 162, 142, 0.24);
+    }
+
+    .admin-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .admin-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink-main);
+    }
+
+    .admin-close-btn {
+      appearance: none;
+      background: rgba(196, 162, 142, 0.14);
+      border: none;
+      border-radius: 999px;
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+
+    .admin-close-btn:hover {
+      background: rgba(196, 162, 142, 0.26);
+    }
+
+    .admin-badge-auto {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.77rem;
+      font-weight: 500;
+      color: var(--sage-ok);
+      background: rgba(79, 115, 88, 0.11);
+      border: 1px solid rgba(79, 115, 88, 0.24);
+      border-radius: 999px;
+      padding: 4px 10px;
+      margin-bottom: 14px;
+    }
+
+    .admin-badge-auto[hidden] {
+      display: none;
+    }
+
+    .admin-notice {
+      margin: 0 0 14px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(207, 122, 110, 0.11);
+      border: 1px solid rgba(207, 122, 110, 0.25);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
+    .admin-section {
+      padding: 14px 0;
+      border-top: 1px solid rgba(196, 162, 142, 0.2);
+    }
+
+    .admin-section:first-of-type {
+      border-top: none;
+      padding-top: 4px;
+    }
+
+    .admin-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .admin-section-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ink-main);
+    }
+
+    .admin-count-badge {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      background: rgba(207, 122, 110, 0.14);
+      color: var(--rose-accent-deep);
+    }
+
+    .device-box {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #f9f3ec;
+      border: 1px solid rgba(196, 162, 142, 0.24);
+      font-size: 0.81rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      margin-bottom: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .admin-field {
+      margin-bottom: 10px;
+    }
+
+    .admin-label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    .admin-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--ink-main);
+      background: #ffffff;
+      border: 1px solid rgba(196, 162, 142, 0.38);
+      border-radius: 12px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .admin-input:focus {
+      border-color: var(--rose-accent);
+      box-shadow: 0 0 0 3px rgba(207, 122, 110, 0.14);
+    }
+
+    .admin-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .admin-btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      border-radius: 12px;
+      border: none;
+      padding: 9px 14px;
+      cursor: pointer;
+      color: #ffffff;
+      background: var(--rose-accent);
+    }
+
+    .admin-btn:hover:not(:disabled) {
+      background: var(--rose-accent-deep);
+    }
+
+    .admin-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .admin-btn-danger {
+      background: rgba(176, 75, 67, 0.11);
+      color: var(--error-ink);
+    }
+
+    .admin-btn-danger:hover:not(:disabled) {
+      background: rgba(176, 75, 67, 0.2);
+    }
+
+    .admin-btn-mini {
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      border-radius: 9px;
+      flex-shrink: 0;
+    }
+
+    .admin-feedback {
+      margin: 8px 0 0;
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+      min-height: 1.2em;
+    }
+
+    .admin-feedback.is-error {
+      color: var(--error-ink);
+    }
+
+    .admin-feedback.is-ok {
+      color: var(--sage-ok);
+    }
+
+    .admin-list {
+      margin-top: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .admin-list-item {
+      background: #ffffff;
+      border: 1px solid rgba(196, 162, 142, 0.28);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.81rem;
+      line-height: 1.5;
+    }
+
+    .admin-item-body {
+      min-width: 0;
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .admin-item-title {
+      font-weight: 500;
+      color: var(--ink-main);
+    }
+
+    .admin-item-meta {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+
+    .admin-item-ua {
+      margin-top: 2px;
+      font-size: 0.71rem;
+      color: var(--ink-muted);
+      opacity: 0.85;
+    }
+
+    @keyframes softPulse {
+      0% {
+        transform: scale(0.98);
+        opacity: 0.72;
+      }
+      75%,
+      100% {
+        transform: scale(1.16);
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .call-btn-ring,
+      .call-btn {
+        animation: none;
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="warm-backdrop" aria-hidden="true"></div>
+
+  <!-- Vùng chạm 5 lần bí mật ở góc trên trái để mở quản trị -->
+  <button type="button" id="secretAdminCorner" class="secret-admin-corner" aria-hidden="true" tabindex="-1"></button>
+
+  <main class="stage-wrap">
+    <section class="signal-card" aria-label="Gửi tín hiệu cho anh">
+      <h1 id="leadMessage" class="lead-message">
+        Khi nào em cần anh, hoặc có việc gì muốn gọi thì cứ nhấn vào đây nhé.
+      </h1>
+
+      <div class="call-btn-shell">
+        <button type="button" id="callBtn" class="call-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span id="callBtnLabel">Gọi anh</span>
+        </button>
+        <span class="call-btn-ring" aria-hidden="true"></span>
+      </div>
+
+      <p id="statusNote" class="status-note" aria-live="polite">Anh sẽ nhận được thông báo ngay khi em nhấn.</p>
+    </section>
+  </main>
+
+  <!-- Trang quản trị ẩn (mở bằng ?admin=true hoặc chạm 5 lần vào tiêu đề / góc trên trái) -->
+  <div id="adminBackdrop" class="admin-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="adminDialogTitle">
+    <div class="admin-dialog">
+      <div class="admin-header">
+        <h2 class="admin-title" id="adminDialogTitle">Quản trị riêng tư</h2>
+        <div class="admin-header-actions">
+          <button type="button" id="adminRefreshBtn" class="admin-close-btn" hidden>Làm mới</button>
+          <button type="button" id="adminCloseBtn" class="admin-close-btn">Đóng</button>
+        </div>
+      </div>
+
+      <div id="adminCheckingView" hidden>
+        <p class="admin-feedback">Đang kiểm tra thiết bị quản trị…</p>
+      </div>
+
+      <div id="adminLoginView" hidden>
+        <form id="adminLoginForm">
+          <div class="admin-field">
+            <label class="admin-label" for="adminPasswordInput">Mật khẩu quản trị</label>
+            <input
+              id="adminPasswordInput"
+              class="admin-input"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Nhập mật khẩu…"
+              required
+            />
+          </div>
+          <div class="admin-actions-row">
+            <button type="submit" class="admin-btn">Mở quản trị</button>
+          </div>
+          <p id="adminLoginError" class="admin-feedback is-error"></p>
+        </form>
+      </div>
+
+      <div id="adminDashboardView" hidden>
+        <div id="adminAutoBadge" class="admin-badge-auto" hidden>
+          ✓ Thiết bị này đã được đánh dấu quản trị (tự động mở, không ghi log)
+        </div>
+
+        <p id="adminConfigNotice" class="admin-notice" hidden>
+          Chưa điền đủ <strong>firebaseConfig</strong>. Hãy điền thông tin Firebase Project ở đầu phần script để đồng bộ dữ liệu trực tuyến.
+        </p>
+
+        <section class="admin-section">
+          <div class="admin-section-head">
+            <h3 class="admin-section-title">Thiết bị quản trị (Whitelist)</h3>
+          </div>
+          <div class="device-box">
+            <div><strong>device_id hiện tại:</strong> <span id="adminCurrentDeviceId"></span></div>
+            <div><strong>Thiết bị:</strong> <span id="adminCurrentDeviceInfo"></span></div>
+          </div>
+          <div class="admin-actions-row">
+            <button type="button" id="markAdminDeviceBtn" class="admin-btn">
+              Đánh dấu thiết bị này là thiết bị quản trị
+            </button>
+          </div>
+          <p id="adminDeviceFeedback" class="admin-feedback"></p>
+          <div id="adminDevicesList" class="admin-list"></div>
+        </section>
+
+        <section class="admin-section">
+          <div class="admin-section-head">
+            <h3 class="admin-section-title">
+              Lịch sử bấm nút gọi
+              <span id="adminSignalsCount" class="admin-count-badge">0</span>
+            </h3>
+            <button type="button" id="clearSignalsBtn" class="admin-btn admin-btn-danger">Xóa lịch sử</button>
+          </div>
+          <div id="adminSignalsList" class="admin-list"></div>
+        </section>
+
+        <section class="admin-section">
+          <div class="admin-section-head">
+            <h3 class="admin-section-title">
+              Lịch sử ghé xem
+              <span id="adminViewsCount" class="admin-count-badge">0</span>
+            </h3>
+            <button type="button" id="clearViewsBtn" class="admin-btn admin-btn-danger">Xóa lịch sử</button>
+          </div>
+          <div id="adminViewsList" class="admin-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * =====================================================================
+       * MẬT KHẨU QUẢN TRỊ ẨN (chỉ dùng cho thiết bị chưa đánh dấu admin)
+       * Thiết bị đã nằm trong danh sách admin_devices sẽ tự động mở không cần mật khẩu.
+       * =====================================================================
+       */
+      const ADMIN_PASSWORD = '123';
+
+      /**
+       * =====================================================================
+       * CẤU HÌNH EMAILJS & WORKER THÔNG BÁO
+       * =====================================================================
+       */
+      const EMAILJS_CONFIG = {
+        PUBLIC_KEY: 'dJJVwCZtefezJR9pC',
+        SERVICE_ID: 'anhoem',
+        TEMPLATE_ID: 'template_lowv4rp',
+      };
+
+      const NOTIFY_WORKERS = [
+        'https://zalo-nofity.jackkitmchihi.workers.dev/',
+        'https://messenger-notify.jackkitmchihi.workers.dev/',
+      ];
+
+      /**
+       * =====================================================================
+       * CẤU HÌNH FIREBASE FIRESTORE (DÙNG CHUNG PROJECT HIỆN TẠI)
+       * =====================================================================
+       */
+      const firebaseConfig = {
+        apiKey: 'AIzaSyDRZHsMoJNm3v-q9K75h6dopS7vlYntVCM',
+        authDomain: 'project-5131636025812441040.firebaseapp.com',
+        projectId: 'project-5131636025812441040',
+        storageBucket: 'project-5131636025812441040.firebasestorage.app',
+        messagingSenderId: '778469493193',
+        appId: '1:778469493193:web:5fc625ef3fd277df3dc018',
+      };
+
+      const COOLDOWN_MS = 10 * 1000;
+      const VIEW_COOLDOWN_MS = 15 * 60 * 1000;
+      const DEVICE_ID_KEY = 'anh_oi_device_id_v1';
+      const VIEW_THROTTLE_KEY = 'anh_oi_view_throttle_v1';
+      const ADMIN_DEVICE_CACHE_KEY = 'anh_oi_admin_device_v1';
+      const CALL_COOLDOWN_KEY = 'anh_oi_call_cooldown_until_v1';
+
+      // DOM elements - Giao diện chính
+      const secretAdminCorner = document.getElementById('secretAdminCorner');
+      const leadMessage = document.getElementById('leadMessage');
+      const callBtn = document.getElementById('callBtn');
+      const callBtnLabel = document.getElementById('callBtnLabel');
+      const statusNote = document.getElementById('statusNote');
+
+      // DOM elements - Trang quản trị ẩn
+      const adminBackdrop = document.getElementById('adminBackdrop');
+      const adminRefreshBtn = document.getElementById('adminRefreshBtn');
+      const adminCloseBtn = document.getElementById('adminCloseBtn');
+      const adminCheckingView = document.getElementById('adminCheckingView');
+      const adminLoginView = document.getElementById('adminLoginView');
+      const adminLoginForm = document.getElementById('adminLoginForm');
+      const adminPasswordInput = document.getElementById('adminPasswordInput');
+      const adminLoginError = document.getElementById('adminLoginError');
+      const adminDashboardView = document.getElementById('adminDashboardView');
+      const adminAutoBadge = document.getElementById('adminAutoBadge');
+      const adminConfigNotice = document.getElementById('adminConfigNotice');
+      const adminCurrentDeviceId = document.getElementById('adminCurrentDeviceId');
+      const adminCurrentDeviceInfo = document.getElementById('adminCurrentDeviceInfo');
+      const markAdminDeviceBtn = document.getElementById('markAdminDeviceBtn');
+      const adminDeviceFeedback = document.getElementById('adminDeviceFeedback');
+      const adminDevicesList = document.getElementById('adminDevicesList');
+      const adminSignalsCount = document.getElementById('adminSignalsCount');
+      const adminSignalsList = document.getElementById('adminSignalsList');
+      const adminViewsCount = document.getElementById('adminViewsCount');
+      const adminViewsList = document.getElementById('adminViewsList');
+      const clearSignalsBtn = document.getElementById('clearSignalsBtn');
+      const clearViewsBtn = document.getElementById('clearViewsBtn');
+
+      let firestoreDb = null;
+      let isSendingCall = false;
+      let cooldownTimerId = null;
+      let isAdminUnlocked = false;
+      let openedViaAutoCache = false;
+      let secretTapCount = 0;
+      let secretTapTimer = null;
+      const pendingViewActions = new Set();
+
+      // =====================================================================
+      // ĐỊNH DANH THIẾT BỊ & THỜI GIAN VIỆT NAM
+      // =====================================================================
+      function generateRandomDeviceId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return `dev_${window.crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+        }
+        return `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      function getOrCreateDeviceId() {
+        try {
+          const existing = localStorage.getItem(DEVICE_ID_KEY);
+          if (existing && existing.trim()) {
+            return existing.trim();
+          }
+          const created = generateRandomDeviceId();
+          localStorage.setItem(DEVICE_ID_KEY, created);
+          return created;
+        } catch (_err) {
+          return generateRandomDeviceId();
+        }
+      }
+
+      function detectDeviceInfo() {
+        const ua = navigator.userAgent || '';
+        const platform = navigator.platform || '';
+        let osLabel = 'Thiết bị khác';
+
+        if (/iPhone/i.test(ua)) {
+          osLabel = 'iPhone/iOS';
+        } else if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+          osLabel = 'iPad/iOS';
+        } else if (/Android/i.test(ua)) {
+          osLabel = 'Android';
+        } else if (/Win/i.test(platform) || /Windows/i.test(ua)) {
+          osLabel = 'Windows PC';
+        } else if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) {
+          osLabel = 'Mac';
+        } else if (/Linux/i.test(platform) || /Linux/i.test(ua)) {
+          osLabel = 'Linux';
+        }
+
+        let browser = '';
+        if (/Edg/i.test(ua)) {
+          browser = 'Edge';
+        } else if (/CriOS|Chrome/i.test(ua)) {
+          browser = 'Chrome';
+        } else if (/Firefox|FxiOS/i.test(ua)) {
+          browser = 'Firefox';
+        } else if (/Safari/i.test(ua)) {
+          browser = 'Safari';
+        }
+
+        return browser ? `${osLabel} · ${browser}` : osLabel;
+      }
+
+      const currentDeviceId = getOrCreateDeviceId();
+      const currentDeviceInfo = detectDeviceInfo();
+      const currentUserAgent = (navigator.userAgent || '').slice(0, 240);
+
+      function formatVietnamTime(date) {
+        const formatter = new Intl.DateTimeFormat('vi-VN', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          weekday: 'long',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
+        return `${formatter.format(date)} (GMT+7)`;
+      }
+
+      // =====================================================================
+      // FIREBASE & EMAILJS
+      // =====================================================================
+      function isFirebaseConfigured() {
+        const { apiKey, projectId, appId } = firebaseConfig;
+        return Boolean(
+          apiKey &&
+          projectId &&
+          appId &&
+          !String(apiKey).startsWith('YOUR_') &&
+          !String(projectId).startsWith('YOUR_') &&
+          !String(appId).startsWith('YOUR_')
+        );
+      }
+
+      function getDb() {
+        if (firestoreDb) return firestoreDb;
+        if (!isFirebaseConfigured()) return null;
+        if (!window.firebase || typeof window.firebase.firestore !== 'function') return null;
+
+        try {
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(firebaseConfig);
+          }
+          firestoreDb = window.firebase.firestore();
+          return firestoreDb;
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      function isEmailJSConfigured() {
+        const { PUBLIC_KEY, SERVICE_ID, TEMPLATE_ID } = EMAILJS_CONFIG;
+        return Boolean(
+          PUBLIC_KEY &&
+          SERVICE_ID &&
+          TEMPLATE_ID &&
+          !String(PUBLIC_KEY).startsWith('YOUR_') &&
+          !String(SERVICE_ID).startsWith('YOUR_') &&
+          !String(TEMPLATE_ID).startsWith('YOUR_')
+        );
+      }
+
+      function initEmailJS() {
+        if (window.emailjs && isEmailJSConfigured()) {
+          try {
+            window.emailjs.init({ publicKey: EMAILJS_CONFIG.PUBLIC_KEY });
+          } catch (err) {
+            console.error('[EmailJS] Lỗi khởi tạo SDK:', err);
+          }
+        }
+      }
+
+      // =====================================================================
+      // KIỂM TRA ADMIN WHITELIST & LOẠI BỎ LOG CỦA THIẾT BỊ ADMIN
+      // =====================================================================
+      function isAdminFlagUrl() {
+        try {
+          return new URLSearchParams(window.location.search).get('admin') === 'true';
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      function isLocallyMarkedAdmin() {
+        try {
+          return localStorage.getItem(ADMIN_DEVICE_CACHE_KEY) === currentDeviceId;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      function setLocallyMarkedAdmin(flag) {
+        try {
+          if (flag) {
+            localStorage.setItem(ADMIN_DEVICE_CACHE_KEY, currentDeviceId);
+          } else {
+            localStorage.removeItem(ADMIN_DEVICE_CACHE_KEY);
+          }
+        } catch (_err) {
+          // Bỏ qua nếu trình duyệt chặn localStorage
+        }
+      }
+
+      async function queryFirestoreIsAdminDevice(db) {
+        if (!db) return false;
+        try {
+          const directDoc = await db.collection('admin_devices').doc(currentDeviceId).get();
+          if (directDoc.exists) {
+            setLocallyMarkedAdmin(true);
+            return true;
+          }
+          const snap = await db
+            .collection('admin_devices')
+            .where('device_id', '==', currentDeviceId)
+            .limit(1)
+            .get();
+          const found = !snap.empty;
+          if (found) setLocallyMarkedAdmin(true);
+          return found;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      // Kiểm tra xem thiết bị hiện tại có thực sự đã được đánh dấu admin hay chưa
+      async function isDeviceMarkedAsAdmin(db) {
+        if (isLocallyMarkedAdmin()) return true;
+        return queryFirestoreIsAdminDevice(db);
+      }
+
+      // Dùng để chặn ghi log view_logs / call_signals từ thiết bị quản trị
+      async function shouldSkipLogging(db) {
+        if (isAdminUnlocked || isAdminFlagUrl() || isLocallyMarkedAdmin()) {
+          return true;
+        }
+        return queryFirestoreIsAdminDevice(db);
+      }
+
+      function getViewThrottleMap() {
+        try {
+          const raw = localStorage.getItem(VIEW_THROTTLE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_err) {
+          return {};
+        }
+      }
+
+      function saveViewThrottleTime(key, timeMs) {
+        try {
+          const map = getViewThrottleMap();
+          map[key] = timeMs;
+          localStorage.setItem(VIEW_THROTTLE_KEY, JSON.stringify(map));
+        } catch (_err) {
+          // Bỏ qua nếu trình duyệt chặn localStorage
+        }
+      }
+
+      async function recordVisitorView(action) {
+        if (!isFirebaseConfigured()) return;
+        const db = getDb();
+        if (!db) return;
+        if (await shouldSkipLogging(db)) return;
+
+        const throttleKey = `${currentDeviceId}::${action}`;
+        if (pendingViewActions.has(throttleKey)) return;
+
+        const throttleMap = getViewThrottleMap();
+        const lastLoggedAt = Number(throttleMap[throttleKey] || 0);
+        if (Date.now() - lastLoggedAt < VIEW_COOLDOWN_MS) {
+          return;
+        }
+
+        pendingViewActions.add(throttleKey);
+        try {
+          const now = new Date();
+          await db.collection('view_logs').add({
+            device_id: currentDeviceId,
+            device_info: currentDeviceInfo,
+            user_agent: currentUserAgent,
+            action,
+            timestamp: formatVietnamTime(now),
+            created_at_ms: now.getTime(),
+          });
+          saveViewThrottleTime(throttleKey, now.getTime());
+        } catch (_err) {
+          // Ghi âm thầm
+        } finally {
+          pendingViewActions.delete(throttleKey);
+        }
+      }
+
+      async function recordCallSignal(statusLabel, sentAt) {
+        if (!isFirebaseConfigured()) return;
+        const db = getDb();
+        if (!db) return;
+        if (await shouldSkipLogging(db)) return;
+
+        try {
+          await db.collection('call_signals').add({
+            status: statusLabel || 'Gọi anh',
+            device_id: currentDeviceId,
+            device_info: currentDeviceInfo,
+            user_agent: currentUserAgent,
+            timestamp: sentAt,
+            created_at_ms: Date.now(),
+          });
+        } catch (_err) {
+          // Ghi âm thầm, không ảnh hưởng luồng gửi mail
+        }
+      }
+
+      // =====================================================================
+      // XỬ LÝ BẤM NÚT "GỌI ANH" & CHỐNG SPAM 10S
+      // =====================================================================
+      function setStatusNote(text, mode) {
+        statusNote.textContent = text || '';
+        statusNote.classList.remove('is-sending', 'is-ok', 'is-error');
+        if (mode === 'sending') statusNote.classList.add('is-sending');
+        if (mode === 'ok') statusNote.classList.add('is-ok');
+        if (mode === 'error') statusNote.classList.add('is-error');
+      }
+
+      function readCooldownUntil() {
+        try {
+          return Number(localStorage.getItem(CALL_COOLDOWN_KEY) || 0);
+        } catch (_err) {
+          return 0;
+        }
+      }
+
+      function writeCooldownUntil(ms) {
+        try {
+          if (ms > Date.now()) {
+            localStorage.setItem(CALL_COOLDOWN_KEY, String(ms));
+          } else {
+            localStorage.removeItem(CALL_COOLDOWN_KEY);
+          }
+        } catch (_err) {
+          // Bỏ qua nếu trình duyệt chặn localStorage
+        }
+      }
+
+      function applyCooldownState() {
+        if (cooldownTimerId !== null) {
+          clearInterval(cooldownTimerId);
+          cooldownTimerId = null;
+        }
+
+        const tick = () => {
+          const remainingMs = readCooldownUntil() - Date.now();
+          if (remainingMs <= 0) {
+            writeCooldownUntil(0);
+            clearInterval(cooldownTimerId);
+            cooldownTimerId = null;
+            if (!isSendingCall) {
+              callBtn.disabled = false;
+              callBtn.classList.remove('is-sent', 'is-sending');
+              callBtnLabel.textContent = 'Gọi anh';
+              setStatusNote('Anh sẽ nhận được thông báo ngay khi em nhấn.', '');
+            }
+            return;
+          }
+
+          const sec = Math.ceil(remainingMs / 1000);
+          callBtn.disabled = true;
+          callBtn.classList.remove('is-sending');
+          callBtn.classList.add('is-sent');
+          callBtnLabel.textContent = `Đã gửi (${sec}s)`;
+          setStatusNote('Đã gửi cho anh rồi, đợi anh một xíu nhé.', 'ok');
+        };
+
+        if (readCooldownUntil() > Date.now()) {
+          tick();
+          cooldownTimerId = setInterval(tick, 250);
+        }
+      }
+
+      callBtn.addEventListener('click', async () => {
+        if (isSendingCall || readCooldownUntil() > Date.now()) {
+          return;
+        }
+
+        if (!isEmailJSConfigured()) {
+          console.error('[EmailJS] Thiếu cấu hình EMAILJS_CONFIG:', EMAILJS_CONFIG);
+          setStatusNote('Chưa cấu hình EmailJS để gửi tín hiệu.', 'error');
+          return;
+        }
+
+        if (!window.emailjs || typeof window.emailjs.send !== 'function') {
+          console.error('[EmailJS] SDK @emailjs/browser chưa sẵn sàng.');
+          setStatusNote('Kết nối chưa sẵn sàng, đợi vài giây rồi chạm lại nhé.', 'error');
+          return;
+        }
+
+        isSendingCall = true;
+        callBtn.disabled = true;
+        callBtn.classList.remove('is-sent');
+        callBtn.classList.add('is-sending');
+        callBtnLabel.textContent = 'Đang gửi…';
+        setStatusNote('Đang gửi tín hiệu…', 'sending');
+
+        const chosenStatus = 'Gọi anh';
+        const sentAt = formatVietnamTime(new Date());
+        const templateParams = {
+          status: chosenStatus,
+          sent_at: sentAt,
+          message: `Có một tín hiệu gọi từ trang "Khi em cần".\nTrạng thái: ${chosenStatus}\nThiết bị: ${currentDeviceInfo}\nThời gian (giờ Việt Nam): ${sentAt}`,
+        };
+
+        // Ghi Firestore song song (chỉ khi không phải thiết bị quản trị)
+        recordCallSignal(chosenStatus, sentAt);
+
+        try {
+          initEmailJS();
+          await window.emailjs.send(
+            EMAILJS_CONFIG.SERVICE_ID,
+            EMAILJS_CONFIG.TEMPLATE_ID,
+            templateParams,
+            { publicKey: EMAILJS_CONFIG.PUBLIC_KEY }
+          );
+
+          const notifyPayload = JSON.stringify({
+            status: templateParams.status,
+            sent_at: sentAt,
+            device_info: currentDeviceInfo,
+            message: templateParams.message,
+          });
+          NOTIFY_WORKERS.forEach((url) => {
+            fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: notifyPayload,
+            }).catch(() => {});
+          });
+
+          writeCooldownUntil(Date.now() + COOLDOWN_MS);
+          isSendingCall = false;
+          applyCooldownState();
+        } catch (err) {
+          console.error('[EmailJS] Gửi email thất bại:', {
+            status: err && err.status,
+            text: err && err.text,
+            error: err,
+          });
+          isSendingCall = false;
+          callBtn.classList.remove('is-sending', 'is-sent');
+          callBtn.disabled = false;
+          callBtnLabel.textContent = 'Gọi anh';
+          setStatusNote('Chưa gửi được lúc này, thử lại sau vài giây nhé.', 'error');
+        }
+      });
+
+      // =====================================================================
+      // TRANG QUẢN TRỊ ẨN (TỰ ĐỘNG MỞ CHO THIẾT BỊ ADMIN ĐÃ ĐÁNH DẤU)
+      // =====================================================================
+      function showAdminSubView(mode) {
+        adminCheckingView.hidden = mode !== 'checking';
+        adminLoginView.hidden = mode !== 'login';
+        adminDashboardView.hidden = mode !== 'dashboard';
+        adminRefreshBtn.hidden = mode !== 'dashboard';
+      }
+
+      async function openAdminModal() {
+        adminBackdrop.hidden = false;
+        adminCurrentDeviceId.textContent = currentDeviceId;
+        adminCurrentDeviceInfo.textContent = currentDeviceInfo;
+
+        if (isAdminUnlocked) {
+          adminAutoBadge.hidden = !isLocallyMarkedAdmin();
+          showAdminSubView('dashboard');
+          refreshAdminDashboard();
+          return;
+        }
+
+        // Kiểm tra trước ở localStorage để mở ngay tức thì nếu đã là thiết bị admin
+        if (isLocallyMarkedAdmin()) {
+          isAdminUnlocked = true;
+          openedViaAutoCache = true;
+          adminAutoBadge.hidden = false;
+          showAdminSubView('dashboard');
+          refreshAdminDashboard();
+          return;
+        }
+
+        // Nếu chưa có cache local nhưng có trong Firestore admin_devices -> tự mở không cần mật khẩu
+        const db = getDb();
+        if (db) {
+          showAdminSubView('checking');
+          const markedRemote = await queryFirestoreIsAdminDevice(db);
+          if (adminBackdrop.hidden) return;
+          if (markedRemote) {
+            isAdminUnlocked = true;
+            openedViaAutoCache = true;
+            adminAutoBadge.hidden = false;
+            showAdminSubView('dashboard');
+            refreshAdminDashboard();
+            return;
+          }
+        }
+
+        openedViaAutoCache = false;
+        adminAutoBadge.hidden = true;
+        adminLoginError.textContent = '';
+        adminPasswordInput.value = '';
+        showAdminSubView('login');
+        setTimeout(() => adminPasswordInput.focus(), 50);
+      }
+
+      function closeAdminModal() {
+        adminBackdrop.hidden = true;
+      }
+
+      function registerSecretTapTrigger(el) {
+        if (!el) return;
+        el.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          secretTapCount += 1;
+          clearTimeout(secretTapTimer);
+          if (secretTapCount >= 5) {
+            secretTapCount = 0;
+            openAdminModal();
+            return;
+          }
+          secretTapTimer = setTimeout(() => {
+            secretTapCount = 0;
+          }, 1800);
+        });
+      }
+
+      registerSecretTapTrigger(secretAdminCorner);
+      registerSecretTapTrigger(leadMessage);
+
+      adminCloseBtn.addEventListener('click', closeAdminModal);
+      adminRefreshBtn.addEventListener('click', () => {
+        if (isAdminUnlocked) {
+          refreshAdminDashboard();
+        }
+      });
+      adminBackdrop.addEventListener('click', (e) => {
+        if (e.target === adminBackdrop) {
+          closeAdminModal();
+        }
+      });
+
+      adminLoginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (adminPasswordInput.value === ADMIN_PASSWORD) {
+          isAdminUnlocked = true;
+          openedViaAutoCache = false;
+          adminLoginError.textContent = '';
+          adminAutoBadge.hidden = !isLocallyMarkedAdmin();
+          showAdminSubView('dashboard');
+          refreshAdminDashboard();
+        } else {
+          adminLoginError.textContent = 'Mật khẩu chưa đúng, thử lại nhé.';
+        }
+      });
+
+      function setAdminFeedback(el, message, type) {
+        el.textContent = message || '';
+        el.classList.remove('is-error', 'is-ok');
+        if (type === 'error') el.classList.add('is-error');
+        if (type === 'ok') el.classList.add('is-ok');
+      }
+
+      function renderAdminEmpty(container, text) {
+        container.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'admin-item-meta';
+        p.textContent = text;
+        container.appendChild(p);
+      }
+
+      function createAdminListItem(titleText, metaText, uaText, onDelete) {
+        const item = document.createElement('div');
+        item.className = 'admin-list-item';
+
+        const body = document.createElement('div');
+        body.className = 'admin-item-body';
+
+        const title = document.createElement('div');
+        title.className = 'admin-item-title';
+        title.textContent = titleText;
+        body.appendChild(title);
+
+        if (metaText) {
+          const meta = document.createElement('div');
+          meta.className = 'admin-item-meta';
+          meta.textContent = metaText;
+          body.appendChild(meta);
+        }
+
+        if (uaText) {
+          const ua = document.createElement('div');
+          ua.className = 'admin-item-ua';
+          ua.textContent = uaText;
+          body.appendChild(ua);
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'admin-btn admin-btn-danger admin-btn-mini';
+        delBtn.textContent = 'Xóa';
+        delBtn.addEventListener('click', onDelete);
+
+        item.appendChild(body);
+        item.appendChild(delBtn);
+        return item;
+      }
+
+      async function loadAdminDevices(db) {
+        const snap = await db.collection('admin_devices').get();
+        const items = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
+
+        const adminIdSet = new Set();
+        items.forEach((item) => {
+          if (item.device_id) adminIdSet.add(item.device_id);
+        });
+
+        const selfIsAdmin = adminIdSet.has(currentDeviceId);
+        setLocallyMarkedAdmin(selfIsAdmin);
+        adminAutoBadge.hidden = !selfIsAdmin;
+
+        if (!items.length) {
+          renderAdminEmpty(adminDevicesList, 'Chưa có thiết bị quản trị nào được đánh dấu.');
+          return adminIdSet;
+        }
+
+        adminDevicesList.innerHTML = '';
+        items.forEach((item) => {
+          const isSelf = item.device_id === currentDeviceId;
+          const title = `${item.device_id}${isSelf ? ' (Thiết bị này)' : ''}`;
+          const meta = `${item.device_info || ''} · ${item.timestamp || ''}`;
+          const row = createAdminListItem(title, meta, '', async () => {
+            await db.collection('admin_devices').doc(item.id).delete();
+            if (isSelf) setLocallyMarkedAdmin(false);
+            await refreshAdminDashboard();
+          });
+          adminDevicesList.appendChild(row);
+        });
+
+        return adminIdSet;
+      }
+
+      async function purgeAdminLogs(db, adminIdSet) {
+        if (!adminIdSet || !adminIdSet.size) return;
+        const targets = ['call_signals', 'view_logs'];
+        await Promise.all(
+          targets.map(async (colName) => {
+            const snap = await db.collection(colName).get();
+            const deletions = snap.docs
+              .filter((doc) => {
+                const data = doc.data() || {};
+                return data.device_id && adminIdSet.has(data.device_id);
+              })
+              .map((doc) => doc.ref.delete());
+            if (deletions.length) {
+              await Promise.all(deletions);
+            }
+          })
+        );
+      }
+
+      async function loadAdminSignals(db, adminIdSet) {
+        const snap = await db.collection('call_signals').get();
+        const items = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((item) => !(adminIdSet && item.device_id && adminIdSet.has(item.device_id)))
+          .sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
+
+        adminSignalsCount.textContent = String(items.length);
+
+        if (!items.length) {
+          renderAdminEmpty(adminSignalsList, 'Chưa có lần bấm nút gọi nào từ thiết bị ngoài quản trị.');
+          return;
+        }
+
+        adminSignalsList.innerHTML = '';
+        items.forEach((item) => {
+          const title = `${item.status || 'Anh ơi…'}`;
+          const meta = `${item.timestamp || ''} · ${item.device_info || ''} (${item.device_id || ''})`;
+          const row = createAdminListItem(title, meta, item.user_agent || '', async () => {
+            await db.collection('call_signals').doc(item.id).delete();
+            await refreshAdminDashboard();
+          });
+          adminSignalsList.appendChild(row);
+        });
+      }
+
+      async function loadAdminViews(db, adminIdSet) {
+        const snap = await db.collection('view_logs').get();
+        const items = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((item) => !(adminIdSet && item.device_id && adminIdSet.has(item.device_id)))
+          .sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
+
+        adminViewsCount.textContent = String(items.length);
+
+        if (!items.length) {
+          renderAdminEmpty(adminViewsList, 'Chưa có lượt ghé xem nào từ thiết bị ngoài quản trị.');
+          return;
+        }
+
+        adminViewsList.innerHTML = '';
+        items.forEach((item) => {
+          const title = `${item.action || 'Mở trang web'} · ${item.device_info || ''}`;
+          const meta = `${item.timestamp || ''} · ${item.device_id || ''}`;
+          const row = createAdminListItem(title, meta, item.user_agent || '', async () => {
+            await db.collection('view_logs').doc(item.id).delete();
+            await refreshAdminDashboard();
+          });
+          adminViewsList.appendChild(row);
+        });
+      }
+
+      async function refreshAdminDashboard() {
+        adminCurrentDeviceId.textContent = currentDeviceId;
+        adminCurrentDeviceInfo.textContent = currentDeviceInfo;
+
+        const configured = isFirebaseConfigured();
+        adminConfigNotice.hidden = configured;
+        markAdminDeviceBtn.disabled = !configured;
+        clearSignalsBtn.disabled = !configured;
+        clearViewsBtn.disabled = !configured;
+
+        if (!configured) {
+          adminSignalsCount.textContent = '0';
+          adminViewsCount.textContent = '0';
+          renderAdminEmpty(adminDevicesList, 'Cần điền firebaseConfig để quản lý danh sách thiết bị.');
+          renderAdminEmpty(adminSignalsList, 'Cần điền firebaseConfig để xem lịch sử gọi.');
+          renderAdminEmpty(adminViewsList, 'Cần điền firebaseConfig để xem lịch sử ghé xem.');
+          return;
+        }
+
+        const db = getDb();
+        if (!db) return;
+
+        const adminIdSet = await loadAdminDevices(db);
+        if (openedViaAutoCache && !adminIdSet.has(currentDeviceId)) {
+          isAdminUnlocked = false;
+          openedViaAutoCache = false;
+          adminAutoBadge.hidden = true;
+          adminLoginError.textContent = '';
+          adminPasswordInput.value = '';
+          showAdminSubView('login');
+          return;
+        }
+        await purgeAdminLogs(db, adminIdSet);
+        await Promise.all([
+          loadAdminSignals(db, adminIdSet),
+          loadAdminViews(db, adminIdSet),
+        ]);
+      }
+
+      markAdminDeviceBtn.addEventListener('click', async () => {
+        const db = getDb();
+        if (!db) return;
+
+        markAdminDeviceBtn.disabled = true;
+        setAdminFeedback(adminDeviceFeedback, 'Đang lưu thiết bị quản trị và dọn lịch sử cũ…', '');
+        try {
+          const now = new Date();
+          await db.collection('admin_devices').doc(currentDeviceId).set({
+            device_id: currentDeviceId,
+            device_info: currentDeviceInfo,
+            timestamp: formatVietnamTime(now),
+            created_at_ms: now.getTime(),
+          });
+          setLocallyMarkedAdmin(true);
+          adminAutoBadge.hidden = false;
+          await refreshAdminDashboard();
+          setAdminFeedback(adminDeviceFeedback, 'Đã đánh dấu quản trị: từ nay thiết bị này mở thẳng không cần mật khẩu và không bị ghi log.', 'ok');
+        } catch (_err) {
+          setAdminFeedback(adminDeviceFeedback, 'Không lưu được thiết bị, kiểm tra lại Firestore Rules nhé.', 'error');
+        } finally {
+          markAdminDeviceBtn.disabled = false;
+        }
+      });
+
+      async function clearCollection(db, collectionName) {
+        const snap = await db.collection(collectionName).get();
+        await Promise.all(snap.docs.map((doc) => doc.ref.delete()));
+      }
+
+      clearSignalsBtn.addEventListener('click', async () => {
+        const db = getDb();
+        if (!db) return;
+        clearSignalsBtn.disabled = true;
+        try {
+          await clearCollection(db, 'call_signals');
+          await refreshAdminDashboard();
+        } finally {
+          clearSignalsBtn.disabled = false;
+        }
+      });
+
+      clearViewsBtn.addEventListener('click', async () => {
+        const db = getDb();
+        if (!db) return;
+        clearViewsBtn.disabled = true;
+        try {
+          await clearCollection(db, 'view_logs');
+          await refreshAdminDashboard();
+        } finally {
+          clearViewsBtn.disabled = false;
+        }
+      });
+
+      // =====================================================================
+      // KHỞI ĐỘNG TRANG
+      // =====================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        initEmailJS();
+        getDb();
+        applyCooldownState();
+
+        if (!isAdminFlagUrl()) {
+          recordVisitorView('Mở trang web (Nút gọi)');
+        } else {
+          openAdminModal();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
